@@ -67,12 +67,12 @@
 <script setup lang="ts">
 import {
   AppsOutline,
-  CloudOutline,
   ConstructOutline,
   FlameOutline,
   FlashOutline,
+  LeafOutline,
+  PartlySunnyOutline,
   PulseOutline,
-  ThunderstormOutline,
   WaterOutline,
   WifiOutline,
 } from "@vicons/ionicons5";
@@ -93,8 +93,8 @@ defineEmits<{
 const CORE_CATEGORIES = [
   { key: "power", icon: FlashOutline },
   { key: "water", icon: WaterOutline },
-  { key: "air_quality", icon: CloudOutline },
-  { key: "weather", icon: ThunderstormOutline },
+  { key: "air_quality", icon: LeafOutline },
+  { key: "weather", icon: PartlySunnyOutline },
 ] as const;
 
 const OPTIONAL_CATEGORIES = [

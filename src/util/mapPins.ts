@@ -1,10 +1,10 @@
 import {
-  Cloud,
   Construct,
   Flame,
   Flash,
+  Leaf,
+  PartlySunny,
   Pulse,
-  Thunderstorm,
   Water,
   Wifi,
 } from "@vicons/ionicons5";
@@ -57,8 +57,8 @@ function glyphFill(r: PinGlyphReport): string {
 const CATEGORY_ICONS: Partial<Record<ReportCategory, Component>> = {
   power: Flash,
   water: Water,
-  air_quality: Cloud,
-  weather: Thunderstorm,
+  air_quality: Leaf,
+  weather: PartlySunny,
   road: Construct,
   wildfire: Flame,
   earthquake: Pulse,

@@ -171,6 +171,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   "vodovod-prilep": "ЈКП Водовод и Канализација - Прилеп",
   "worldfires-hotspots": "WorldFires (NASA FIRMS VIIRS)",
   "ioda-regions": "IODA",
+  "uhmr-observations": "УХМР",
   "opstina-veles": "Општина Велес",
   "opstina-debrca": "Општина Дебрца",
   "opstina-ilinden": "Општина Илинден",

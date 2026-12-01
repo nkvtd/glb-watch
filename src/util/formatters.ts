@@ -1,6 +1,7 @@
 import type { EventDto, ReportDto } from "./types";
 
-const mkDateTimeFormatter = new Intl.DateTimeFormat("mk-MK", {
+const skopjeDateTimeParts = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Skopje",
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
@@ -22,7 +23,10 @@ export function formatMacedonianDateTime(iso: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return mkDateTimeFormatter.format(d);
+  const get = (type: string) =>
+    skopjeDateTimeParts.formatToParts(d).find((p) => p.type === type)?.value ??
+    "";
+  return `${get("day")}.${get("month")}.${get("year")} г., ${get("hour")}:${get("minute")}`;
 }
 
 const skopjeTimeFormatter = new Intl.DateTimeFormat("mk-MK", {
@@ -159,6 +163,42 @@ export function parseAmbientInternetDetails(
     pctValue: pctValue !== null && Number.isFinite(pctValue) ? pctValue : null,
     pctLabel,
     phrase,
+  };
+}
+
+export interface AmbientWeatherDetails {
+  station: string | null;
+  temperature: string | null;
+  pressure: string | null;
+  humidity: string | null;
+  windDirection: string | null;
+  windSpeed: string | null;
+  windQuiet: boolean;
+  precipitation: string | null;
+  snow: string | null;
+}
+
+export function parseAmbientWeatherDetails(
+  rep: ReportDto,
+): AmbientWeatherDetails {
+  const text = `${rep.title} ${rep.description ?? ""}`;
+  const wind = text.match(/Дува\s+(.+?)\s+ветер од ([\d.,]+)\s*m\/s/i);
+
+  return {
+    station: rep.title.includes(":")
+      ? rep.title.split(":").slice(1).join(":").trim()
+      : null,
+    temperature: firstMatch(text, /температура од (-?[\d.,]+)\s*°C/i),
+    pressure: firstMatch(text, /притисок од (\d+)\s*hPa/i),
+    humidity: firstMatch(text, /влажност од (\d+%)/i),
+    windDirection: wind?.[1]?.trim() ?? null,
+    windSpeed: wind?.[2] ?? null,
+    windQuiet: /Времето е тивко/i.test(text),
+    precipitation: firstMatch(text, /врнежи од ([\d.,]+)\s*mm/i),
+    snow: firstMatch(
+      text,
+      /снежна(?:та)? покривка (?:од|изнесува)\s*([\d.,]+)\s*cm/i,
+    ),
   };
 }
 

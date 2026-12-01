@@ -75,13 +75,8 @@
                 </div>
 
                 <div
-                    v-if="ambientAir || ambientInternet"
-                    class="border-t border-slate-200 dark:border-glb-800 grid grid-cols-1"
-                    :class="
-                        ambientAir && ambientInternet
-                            ? 'md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 dark:divide-glb-800'
-                            : ''
-                    "
+                    v-if="ambientAir || ambientInternet || ambientWeather"
+                    class="border-t border-slate-200 dark:border-glb-800 grid grid-cols-1 divide-y divide-slate-200 dark:divide-glb-800"
                 >
                     <div
                         v-if="ambientAir"
@@ -153,6 +148,36 @@
                             class="ml-auto text-[10px] uppercase text-slate-400 dark:text-slate-500"
                         >
                             {{ ambientInternet.sourceLabel }}
+                        </span>
+                    </div>
+                    <div
+                        v-if="ambientWeather"
+                        class="px-3 py-2.5 bg-slate-50/70 dark:bg-glb-950/60 font-mono text-[11px] flex flex-wrap items-center gap-x-2 gap-y-1.5"
+                        :title="ambientWeather.description"
+                    >
+                        <span
+                            class="w-1.5 h-1.5 shrink-0"
+                            :class="ambientWeather.dot"
+                        ></span>
+                        <span
+                            class="uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                        >
+                            Време
+                        </span>
+                        <span class="font-bold" :class="ambientWeather.text">
+                            {{ ambientWeather.label }}
+                        </span>
+                        <span
+                            v-for="metric in ambientWeather.metrics"
+                            :key="metric"
+                            class="px-1 py-0.5 border border-slate-300 dark:border-glb-700 bg-white dark:bg-glb-900 text-slate-700 dark:text-slate-300 tabular-nums"
+                        >
+                            {{ metric }}
+                        </span>
+                        <span
+                            class="ml-auto text-[10px] uppercase text-slate-400 dark:text-slate-500"
+                        >
+                            {{ ambientWeather.sourceLabel }}
                         </span>
                     </div>
                 </div>
@@ -292,6 +317,7 @@ import {
 import {
   parseAmbientAirDetails,
   parseAmbientInternetDetails,
+  parseAmbientWeatherDetails,
 } from "../../util/formatters";
 import {
   aggregateStatsByMunicipality,
@@ -469,6 +495,33 @@ const ambientInternet = computed(() => {
           : pctValue >= 75
             ? "bg-amber-500"
             : "bg-rose-500",
+    sourceLabel: SOURCE_LABELS[rep.source] ?? rep.source,
+    description: rep.description ?? rep.title,
+  };
+});
+
+const ambientWeather = computed(() => {
+  const rep = latestMuniReport("weather", "uhmr-observations");
+  if (rep?.source !== "uhmr-observations") return null;
+  const details = parseAmbientWeatherDetails(rep);
+  const metrics = [
+    details.temperature ? `${details.temperature} °C` : null,
+    details.pressure ? `${details.pressure} hPa` : null,
+    details.humidity ? `${details.humidity} влажност` : null,
+    details.windSpeed
+      ? `${details.windSpeed} m/s${details.windDirection ? ` ${details.windDirection}` : ""}`
+      : details.windQuiet
+        ? "без ветер"
+        : null,
+    details.precipitation ? `${details.precipitation} mm` : null,
+    details.snow ? `${details.snow} cm снежна покривка` : null,
+  ].filter((metric): metric is string => metric !== null);
+
+  return {
+    label: details.station ?? rep.title,
+    dot: "bg-sky-500",
+    text: "text-sky-700 dark:text-sky-300",
+    metrics,
     sourceLabel: SOURCE_LABELS[rep.source] ?? rep.source,
     description: rep.description ?? rep.title,
   };

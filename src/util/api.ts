@@ -236,28 +236,33 @@ export class ApiClient {
         const since24h = new Date(
           Date.now() - 24 * 60 * 60 * 1000,
         ).toISOString();
-        const [ongoing, scheduled, aq, internet, quakes] = await Promise.all([
-          this.fetchAllReportPages(
-            "/reports?status=ongoing&sortBy=startsAt&sortDirection=desc",
-            forwardedHeaders,
-          ),
-          this.fetchAllReportPages(
-            "/reports?status=scheduled&sortBy=startsAt&sortDirection=desc",
-            forwardedHeaders,
-          ),
-          this.fetchAllReportPages(
-            "/reports?category=air_quality&status=ongoing,omitted&sortBy=startsAt&sortDirection=desc",
-            forwardedHeaders,
-          ).catch(() => [] as ReportDto[]),
-          this.fetchAllReportPages(
-            "/reports?category=internet&status=ongoing,omitted&sortBy=startsAt&sortDirection=desc",
-            forwardedHeaders,
-          ).catch(() => [] as ReportDto[]),
-          this.fetchAllReportPages(
-            `/reports?category=earthquake&from=${encodeURIComponent(since24h)}&sortBy=startsAt&sortDirection=desc`,
-            forwardedHeaders,
-          ).catch(() => [] as ReportDto[]),
-        ]);
+        const [ongoing, scheduled, aq, internet, weather, quakes] =
+          await Promise.all([
+            this.fetchAllReportPages(
+              "/reports?status=ongoing&sortBy=startsAt&sortDirection=desc",
+              forwardedHeaders,
+            ),
+            this.fetchAllReportPages(
+              "/reports?status=scheduled&sortBy=startsAt&sortDirection=desc",
+              forwardedHeaders,
+            ),
+            this.fetchAllReportPages(
+              "/reports?category=air_quality&status=ongoing,omitted&sortBy=startsAt&sortDirection=desc",
+              forwardedHeaders,
+            ).catch(() => [] as ReportDto[]),
+            this.fetchAllReportPages(
+              "/reports?category=internet&status=ongoing,omitted&sortBy=startsAt&sortDirection=desc",
+              forwardedHeaders,
+            ).catch(() => [] as ReportDto[]),
+            this.fetchAllReportPages(
+              "/reports?category=weather&status=ongoing,omitted&sortBy=startsAt&sortDirection=desc",
+              forwardedHeaders,
+            ).catch(() => [] as ReportDto[]),
+            this.fetchAllReportPages(
+              `/reports?category=earthquake&from=${encodeURIComponent(since24h)}&sortBy=startsAt&sortDirection=desc`,
+              forwardedHeaders,
+            ).catch(() => [] as ReportDto[]),
+          ]);
 
         const byId = new Map<number, ReportDto>();
         for (const r of ongoing) byId.set(r.id, r);
@@ -279,6 +284,22 @@ export class ApiClient {
             seenInternetLocations.add(key);
             byId.set(r.id, r);
           }
+        }
+
+        const seenWeatherStations = new Set<string>();
+        for (const r of weather) {
+          if (byId.has(r.id)) {
+            seenWeatherStations.add(
+              `${r.source}:${r.locationLabel ?? r.externalId}`,
+            );
+          }
+        }
+        for (const r of weather) {
+          if (byId.has(r.id)) continue;
+          const key = `${r.source}:${r.locationLabel ?? r.externalId}`;
+          if (seenWeatherStations.has(key)) continue;
+          seenWeatherStations.add(key);
+          byId.set(r.id, r);
         }
 
         for (const r of quakes) {
