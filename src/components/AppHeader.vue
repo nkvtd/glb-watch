@@ -139,7 +139,7 @@
 
                 <div
                     v-if="headlines.length > 0"
-                    class="flex-1 min-w-0 flex items-center gap-2 sm:relative h-full"
+                    class="flex-1 min-w-0 flex items-center gap-2"
                 >
                     <span
                         class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-glb-500 text-white shrink-0"
@@ -148,50 +148,53 @@
                     </span>
                     <button
                         type="button"
-                        class="truncate text-left text-slate-800 dark:text-slate-200 font-medium cursor-pointer hover:text-glb-600 dark:hover:text-glb-300 min-w-0"
+                        class="flex-1 truncate text-left text-slate-800 dark:text-slate-200 font-medium cursor-pointer hover:text-glb-600 dark:hover:text-glb-300 min-w-0"
                         :title="currentHeadline?.text"
                         :aria-expanded="headlineOpen"
                         @click="headlineOpen = !headlineOpen"
                     >
                         {{ currentHeadline?.text }}
                     </button>
-                    <button
-                        v-if="headlines.length > 1"
-                        type="button"
-                        aria-label="Следна вест"
-                        class="px-1 text-[10px] text-slate-500 hover:text-glb-500 cursor-pointer shrink-0"
-                        @click="nextHeadline"
-                    >
-                        [{{ safeIdx + 1 }}/{{ headlines.length }}]
-                    </button>
+                </div>
 
+                <button
+                    v-if="headlines.length > 1"
+                    type="button"
+                    aria-label="Следна вест"
+                    class="px-1 text-[10px] text-slate-500 hover:text-glb-500 cursor-pointer shrink-0"
+                    @click="nextHeadline"
+                >
+                    [{{ safeIdx + 1 }}/{{ headlines.length }}]
+                </button>
+            </div>
+
+            <Transition name="subdrawer">
+                <div
+                    v-if="headlineOpen"
+                    class="absolute left-1/2 -translate-x-1/2 w-full max-w-7xl top-full z-40 bg-white dark:bg-glb-950 border-b-2 border-slate-300 dark:border-glb-800"
+                >
                     <div
-                        v-if="headlineOpen"
-                        class="absolute inset-x-0 sm:inset-x-auto sm:left-0 top-full z-40 sm:w-max sm:max-w-[calc(100vw-11rem)] md:max-w-2xl bg-white dark:bg-glb-950 border-b-2 sm:border-x border-slate-300 dark:border-glb-700 shadow-lg"
+                        class="px-4 divide-y divide-slate-200 dark:divide-glb-800 max-h-80 overflow-y-auto"
                     >
                         <div
-                            class="divide-y divide-slate-200 dark:divide-glb-800 max-h-80 overflow-y-auto"
+                            v-for="(h, idx) in headlines"
+                            :key="idx"
+                            class="px-3 py-2 flex items-start gap-2"
                         >
-                            <div
-                                v-for="(h, idx) in headlines"
-                                :key="idx"
-                                class="px-3 py-2 flex items-start gap-2"
+                            <span
+                                class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-glb-500 text-white shrink-0"
                             >
-                                <span
-                                    class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-glb-500 text-white shrink-0"
-                                >
-                                    {{ h.tag }}
-                                </span>
-                                <span
-                                    class="text-[11px] text-slate-800 dark:text-slate-200"
-                                >
-                                    {{ h.text }}
-                                </span>
-                            </div>
+                                {{ h.tag }}
+                            </span>
+                            <span
+                                class="text-[11px] text-slate-800 dark:text-slate-200"
+                            >
+                                {{ h.text }}
+                            </span>
                         </div>
                     </div>
                 </div>
-            </div>
+            </Transition>
         </div>
     </header>
 </template>
@@ -367,3 +370,17 @@ onUnmounted(() => {
   document.removeEventListener("pointerdown", onPointerDown);
 });
 </script>
+
+<style scoped>
+.subdrawer-enter-active,
+.subdrawer-leave-active {
+    transition:
+        transform 130ms ease-out,
+        opacity 130ms ease-out;
+}
+.subdrawer-enter-from,
+.subdrawer-leave-to {
+    transform: translateY(-4px);
+    opacity: 0;
+}
+</style>
