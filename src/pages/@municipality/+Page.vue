@@ -75,38 +75,150 @@
                 </div>
 
                 <div
-                    v-if="ambientAir || ambientInternet || ambientWeather"
+                    v-if="
+                        ambientAirSources.length > 0 ||
+                        ambientInternet ||
+                        ambientWeatherStations.length > 0
+                    "
                     class="border-t border-slate-200 dark:border-glb-800 grid grid-cols-1 divide-y divide-slate-200 dark:divide-glb-800"
                 >
                     <div
-                        v-if="ambientAir"
-                        class="px-3 py-2.5 bg-slate-50/70 dark:bg-glb-950/60 font-mono text-[11px] flex flex-wrap items-center gap-x-2 gap-y-1.5"
-                        :title="ambientAir.description"
+                        v-if="ambientAirSources.length > 0"
+                        class="grid grid-cols-1"
+                        :class="
+                            ambientAirSources.length > 1
+                                ? 'lg:grid-cols-2 lg:divide-x lg:divide-slate-200 dark:lg:divide-glb-800'
+                                : ''
+                        "
                     >
-                        <span
-                            class="w-1.5 h-1.5 shrink-0"
-                            :class="ambientAir.dot"
-                        ></span>
-                        <span
-                            class="uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                        <div
+                            v-for="(air, idx) in ambientAirSources"
+                            :key="air.sourceLabel"
+                            class="px-3 py-2.5 bg-slate-50/70 dark:bg-glb-950/60 font-mono text-[11px] flex-wrap items-center gap-x-2 gap-y-1.5 lg:flex"
+                            :class="idx === airIdx ? 'flex' : 'hidden'"
+                            :title="air.description"
                         >
-                            Воздух
-                        </span>
-                        <span class="font-bold" :class="ambientAir.text">
-                            {{ ambientAir.status }}
-                        </span>
-                        <span
-                            v-for="metric in ambientAir.metrics"
-                            :key="metric"
-                            class="px-1 py-0.5 border border-slate-300 dark:border-glb-700 bg-white dark:bg-glb-900 text-slate-700 dark:text-slate-300 tabular-nums"
+                            <span
+                                class="w-1.5 h-1.5 shrink-0"
+                                :class="air.dot"
+                            ></span>
+                            <span
+                                class="uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                                :class="idx > 0 ? 'lg:hidden' : ''"
+                            >
+                                Воздух
+                            </span>
+                            <span class="font-bold" :class="air.text">
+                                {{ air.status }}
+                            </span>
+                            <span
+                                v-for="metric in air.metrics"
+                                :key="metric"
+                                class="px-1 py-0.5 border border-slate-300 dark:border-glb-700 bg-white dark:bg-glb-900 text-slate-700 dark:text-slate-300 tabular-nums"
+                            >
+                                {{ metric }}
+                            </span>
+                            <span
+                                class="ml-auto text-[10px] uppercase text-slate-400 dark:text-slate-500"
+                            >
+                                {{ air.sourceLabel }}
+                            </span>
+                            <button
+                                v-if="
+                                    idx === airIdx &&
+                                    ambientAirSources.length > 1
+                                "
+                                type="button"
+                                aria-label="Следен извор на воздух"
+                                class="px-1 text-[10px] text-slate-500 hover:text-glb-500 cursor-pointer shrink-0 lg:hidden"
+                                @click="
+                                    airIdx =
+                                        (airIdx + 1) % ambientAirSources.length
+                                "
+                            >
+                                [{{ airIdx + 1 }}/{{ ambientAirSources.length }}]
+                            </button>
+                        </div>
+                    </div>
+                    <div
+                        v-if="ambientWeatherStations.length > 0"
+                        class="flex items-stretch bg-slate-50/70 dark:bg-glb-950/60"
+                    >
+                        <button
+                            v-if="canScrollLeft"
+                            type="button"
+                            aria-label="Претходни станици"
+                            class="hidden lg:inline-flex items-center px-2 text-xs text-slate-500 hover:text-glb-500 cursor-pointer shrink-0 transition-colors"
+                            @click="stepWeatherStrip(-1)"
                         >
-                            {{ metric }}
-                        </span>
-                        <span
-                            class="ml-auto text-[10px] uppercase text-slate-400 dark:text-slate-500"
+                            <ChevronBackOutline class="w-3.5 h-3.5" />
+                        </button>
+                        <div
+                            ref="weatherStripEl"
+                            class="flex flex-col flex-1 min-w-0 lg:flex-row lg:overflow-x-auto lg:divide-x lg:divide-slate-200 dark:lg:divide-glb-800 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden"
+                            @scroll="updateWeatherScrollState"
                         >
-                            {{ ambientAir.sourceLabel }}
-                        </span>
+                            <div
+                                v-for="(weather, idx) in ambientWeatherStations"
+                                :key="weather.label"
+                                class="px-3 py-2.5 font-mono text-[11px] flex-wrap items-center gap-x-2 gap-y-1.5 lg:flex lg:shrink-0 lg:flex-1 lg:min-w-max"
+                                :class="idx === weatherIdx ? 'flex' : 'hidden'"
+                                :title="weather.description"
+                            >
+                                <span
+                                    class="w-1.5 h-1.5 shrink-0"
+                                    :class="weather.dot"
+                                ></span>
+                                <span
+                                    class="uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                                    :class="idx > 0 ? 'lg:hidden' : ''"
+                                >
+                                    Време
+                                </span>
+                                <span class="font-bold" :class="weather.text">
+                                    {{ weather.label }}
+                                </span>
+                                <span
+                                    v-for="metric in weather.metrics"
+                                    :key="metric"
+                                    class="px-1 py-0.5 border border-slate-300 dark:border-glb-700 bg-white dark:bg-glb-900 text-slate-700 dark:text-slate-300 tabular-nums"
+                                >
+                                    {{ metric }}
+                                </span>
+                                <span
+                                    class="ml-auto text-[10px] uppercase text-slate-400 dark:text-slate-500"
+                                >
+                                    {{ weather.sourceLabel }}
+                                </span>
+                                <button
+                                    v-if="
+                                        idx === weatherIdx &&
+                                        ambientWeatherStations.length > 1
+                                    "
+                                    type="button"
+                                    aria-label="Следна станица"
+                                    class="inline-flex items-center px-1 text-[10px] text-slate-500 hover:text-glb-500 cursor-pointer shrink-0 lg:hidden"
+                                    @click="
+                                        weatherIdx =
+                                            (weatherIdx + 1) %
+                                            ambientWeatherStations.length
+                                    "
+                                >
+                                    [{{ weatherIdx + 1 }}/{{
+                                        ambientWeatherStations.length
+                                    }}]
+                                </button>
+                            </div>
+                        </div>
+                        <button
+                            v-if="canScrollRight"
+                            type="button"
+                            aria-label="Следни станици"
+                            class="hidden lg:inline-flex items-center px-2 text-xs text-slate-500 hover:text-glb-500 cursor-pointer shrink-0 transition-colors"
+                            @click="stepWeatherStrip(1)"
+                        >
+                            <ChevronForwardOutline class="w-3.5 h-3.5" />
+                        </button>
                     </div>
                     <div
                         v-if="ambientInternet"
@@ -148,36 +260,6 @@
                             class="ml-auto text-[10px] uppercase text-slate-400 dark:text-slate-500"
                         >
                             {{ ambientInternet.sourceLabel }}
-                        </span>
-                    </div>
-                    <div
-                        v-if="ambientWeather"
-                        class="px-3 py-2.5 bg-slate-50/70 dark:bg-glb-950/60 font-mono text-[11px] flex flex-wrap items-center gap-x-2 gap-y-1.5"
-                        :title="ambientWeather.description"
-                    >
-                        <span
-                            class="w-1.5 h-1.5 shrink-0"
-                            :class="ambientWeather.dot"
-                        ></span>
-                        <span
-                            class="uppercase tracking-wider text-slate-500 dark:text-slate-400"
-                        >
-                            Време
-                        </span>
-                        <span class="font-bold" :class="ambientWeather.text">
-                            {{ ambientWeather.label }}
-                        </span>
-                        <span
-                            v-for="metric in ambientWeather.metrics"
-                            :key="metric"
-                            class="px-1 py-0.5 border border-slate-300 dark:border-glb-700 bg-white dark:bg-glb-900 text-slate-700 dark:text-slate-300 tabular-nums"
-                        >
-                            {{ metric }}
-                        </span>
-                        <span
-                            class="ml-auto text-[10px] uppercase text-slate-400 dark:text-slate-500"
-                        >
-                            {{ ambientWeather.sourceLabel }}
                         </span>
                     </div>
                 </div>
@@ -295,10 +377,14 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowBackOutline } from "@vicons/ionicons5";
+import {
+  ArrowBackOutline,
+  ChevronBackOutline,
+  ChevronForwardOutline,
+} from "@vicons/ionicons5";
 import { navigate } from "vike/client/router";
 import { useData } from "vike-vue/useData";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import AppFooter from "../../components/AppFooter.vue";
 import AppHeader from "../../components/AppHeader.vue";
 import ChoroplethMap from "../../components/ChoroplethMap.vue";
@@ -358,6 +444,10 @@ watch(
     isSwitchingRoute.value = false;
     feed.municipalityFilter.value = newCode;
     highlightedReportId.value = null;
+    airIdx.value = 0;
+    weatherIdx.value = 0;
+    if (weatherStripEl.value) weatherStripEl.value.scrollLeft = 0;
+    void nextTick(updateWeatherScrollState);
     if (
       feed.statusFilter.value !== "ongoing,scheduled" ||
       feed.categoryFilter.value !== "all" ||
@@ -423,6 +513,7 @@ const AIR_TONES: Record<string, { dot: string; text: string }> = {
 function latestMuniReport(
   category: ReportCategory,
   source?: string,
+  strict = false,
 ): ReportDto | null {
   const code = municipality.value.code;
   const matches = (r: ReportDto, src?: string) =>
@@ -432,7 +523,7 @@ function latestMuniReport(
     (!src || r.source === src);
   const rows = mapReports.value.filter((r) => matches(r, source));
   const pool =
-    source && rows.length === 0
+    !strict && source && rows.length === 0
       ? mapReports.value.filter((r) => matches(r))
       : rows;
   return (
@@ -442,9 +533,9 @@ function latestMuniReport(
   );
 }
 
-const ambientAir = computed(() => {
-  const rep = latestMuniReport("air_quality");
-  if (!rep) return null;
+const mkCollator = new Intl.Collator("mk");
+
+function buildAirCell(rep: ReportDto) {
   const details = parseAmbientAirDetails(rep);
   const status = details.status ?? "Непознато";
   const metrics = [
@@ -465,6 +556,73 @@ const ambientAir = computed(() => {
     sourceLabel: SOURCE_LABELS[rep.source] ?? rep.source,
     description: rep.description ?? rep.title,
   };
+}
+
+const ambientAirSources = computed(() =>
+  [
+    latestMuniReport("air_quality", "moepp", true),
+    latestMuniReport("air_quality", "sensor-community", true),
+  ]
+    .filter((rep): rep is ReportDto => rep !== null)
+    .map(buildAirCell)
+    .sort((a, b) => mkCollator.compare(a.sourceLabel, b.sourceLabel)),
+);
+
+const airIdx = ref(0);
+const weatherIdx = ref(0);
+const weatherStripEl = ref<HTMLElement | null>(null);
+const canScrollLeft = ref(false);
+const canScrollRight = ref(false);
+
+function updateWeatherScrollState() {
+  const strip = weatherStripEl.value;
+  if (!strip) return;
+  canScrollLeft.value = strip.scrollLeft > 1;
+  canScrollRight.value =
+    strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1;
+}
+
+function stepWeatherStrip(dir: 1 | -1) {
+  const el = weatherStripEl.value;
+  if (!el) return;
+  const minStep = Math.round(el.clientWidth / 3);
+  const cur = el.scrollLeft;
+  const terminal = dir === 1 ? el.scrollWidth - el.clientWidth : 0;
+  const stripLeft = el.getBoundingClientRect().left - el.scrollLeft;
+  const leftOf = (it: HTMLElement) =>
+    it.getBoundingClientRect().left - stripLeft;
+  const starts = (Array.from(el.children) as HTMLElement[]).map(leftOf);
+  let target = terminal;
+  if (dir === 1) {
+    const cand = starts.find((s) => s > cur + 2 && s - cur >= minStep);
+    if (cand !== undefined && terminal - cand < minStep) {
+      target = terminal;
+    } else if (cand !== undefined) {
+      target = cand;
+    }
+  } else {
+    const cand = [...starts]
+      .reverse()
+      .find((s) => s < cur - 2 && cur - s >= minStep);
+    target = cand !== undefined ? cand : terminal;
+  }
+  el.scrollLeft = target;
+}
+
+watch(
+  () => ambientAirSources.value.length,
+  (len) => {
+    airIdx.value = Math.min(airIdx.value, Math.max(len - 1, 0));
+  },
+);
+
+onMounted(() => {
+  updateWeatherScrollState();
+  window.addEventListener("resize", updateWeatherScrollState);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("resize", updateWeatherScrollState);
 });
 
 const ambientInternet = computed(() => {
@@ -500,9 +658,7 @@ const ambientInternet = computed(() => {
   };
 });
 
-const ambientWeather = computed(() => {
-  const rep = latestMuniReport("weather", "uhmr-observations");
-  if (rep?.source !== "uhmr-observations") return null;
+function buildWeatherCell(rep: ReportDto) {
   const details = parseAmbientWeatherDetails(rep);
   const metrics = [
     details.temperature ? `${details.temperature} °C` : null,
@@ -525,7 +681,39 @@ const ambientWeather = computed(() => {
     sourceLabel: SOURCE_LABELS[rep.source] ?? rep.source,
     description: rep.description ?? rep.title,
   };
+}
+
+const ambientWeatherStations = computed(() => {
+  const code = municipality.value.code;
+  const byStation = new Map<string, ReportDto>();
+  for (const rep of mapReports.value) {
+    if (
+      rep.category !== "weather" ||
+      rep.source !== "uhmr-observations" ||
+      !rep.startsAt ||
+      apiClient.resolveReportMunicipalityCode(rep, municipalities.value) !==
+        code
+    ) {
+      continue;
+    }
+    const key = rep.locationLabel ?? rep.title;
+    const prev = byStation.get(key);
+    if (!prev || (rep.startsAt ?? "") > (prev.startsAt ?? "")) {
+      byStation.set(key, rep);
+    }
+  }
+  return [...byStation.values()]
+    .map(buildWeatherCell)
+    .sort((a, b) => mkCollator.compare(a.label, b.label));
 });
+
+watch(
+  () => ambientWeatherStations.value.length,
+  (len) => {
+    weatherIdx.value = Math.min(weatherIdx.value, Math.max(len - 1, 0));
+    void nextTick(updateWeatherScrollState);
+  },
+);
 
 const regionalPeers = computed(() =>
   municipalities.value
