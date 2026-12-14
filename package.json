@@ -21,7 +21,7 @@
   },
   "dependencies": {
     "vike": "^0.5.1",
-    "vike-vue": "^0.9.17",
+    "vike-vue": "^0.9.18",
     "vue": "^3.5.47",
     "@vicons/ionicons5": "^0.13.0"
   },
